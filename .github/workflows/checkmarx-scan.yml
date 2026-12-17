@@ -1,0 +1,54 @@
+name: Checkmarx Scan
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  checkmarx-scan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      statuses: write
+    steps:
+      - name: Code Checkout
+        uses: actions/checkout@v4
+
+      - name: Scan with CxOne++ Action
+        id: cxscan
+        uses: checkmarx-ts/cxone-plusplus-github-action@v3
+        with:
+          cx-tenant: ${{ secrets.CXONE_TENANT }}
+          cx-client-id: ${{ secrets.CXONE_CLIENT_ID }}
+          cx-client-secret: ${{ secrets.CXONE_CLIENT_SECRET }}
+          # The SARIF upload is handled below by cxone-sarif instead.
+          upload-sarif-file: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install cxone-sarif
+        run: |
+          pip install "cxone-sarif[cli]@https://github.com/checkmarx-ts/cxone-sarif/releases/download/1.2.0rc30/cxone_sarif-1.2.0rc30-py3-none-any.whl"
+
+      - name: Generate SARIF with cxone-sarif
+        env:
+          CX_OCLIENT: ${{ secrets.CXONE_CLIENT_ID }}
+          CX_OSECRET: ${{ secrets.CXONE_CLIENT_SECRET }}
+          SCAN_ID: ${{ steps.cxscan.outputs.scan-id }}
+        run: |
+          # Change --region (US,US2,EU,EU2,DEU,ANZ,India,Singapore,UAE) to match your tenant.
+          cxone-sarif \
+            --tenant "${{ secrets.CXONE_TENANT }}" \
+            --region US \
+            --use-env-oauth \
+            --outdir sarif-out \
+            "$SCAN_ID"
+
+      - name: Upload SARIF to GitHub Security
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: sarif-out/${{ steps.cxscan.outputs.scan-id }}.sarif
