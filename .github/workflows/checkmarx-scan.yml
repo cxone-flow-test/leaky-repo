@@ -40,6 +40,7 @@ jobs:
           CX_OSECRET: ${{ secrets.CXONE_CLIENT_SECRET }}
           SCAN_ID: ${{ steps.cxscan.outputs.scan-id }}
         run: |
+          mkdir -p sarif-out
           # Change --region (US,US2,EU,EU2,DEU,ANZ,India,Singapore,UAE) to match your tenant.
           cxone-sarif \
             --tenant "${{ secrets.CXONE_TENANT }}" \
