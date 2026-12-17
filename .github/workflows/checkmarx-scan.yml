@@ -32,7 +32,7 @@ jobs:
 
       - name: Install cxone-sarif
         run: |
-          pip install "cxone-sarif[cli]@https://github.com/checkmarx-ts/cxone-sarif/releases/download/1.2.0rc30/cxone_sarif-1.2.0rc30-py3-none-any.whl"
+          pip install "cxone-sarif[cli] @ git+https://github.com/checkmarx-ts/cxone-sarif.git@feature/secrets_etc"
 
       - name: Generate SARIF with cxone-sarif
         env:
